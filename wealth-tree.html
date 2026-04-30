@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portfolio Tree</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .tree-line {
+      stroke: #d97706;
+      stroke-width: 9;
+      stroke-dasharray: 20 12;
+      animation: pulse-line 1.6s linear infinite;
+    }
+    @keyframes pulse-line {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: -64; }
+    }
+    .node { transition: all 0.3s ease; }
+    .sidebar { animation: slideIn 0.4s ease forwards; }
+    @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+  <div class="max-w-7xl mx-auto p-6">
+    <div class="flex items-center justify-between mb-8">
+      <h1 class="text-4xl font-semibold tracking-tight">Portfolio Tree</h1>
+      <div class="flex items-center gap-3">
+        <button onclick="switchTheme(0)" class="w-8 h-8 bg-emerald-200 rounded-2xl"></button>
+        <button onclick="switchTheme(1)" class="w-8 h-8 bg-yellow-200 rounded-2xl"></button>
+        <button onclick="switchTheme(2)" class="w-8 h-8 bg-red-200 rounded-2xl"></button>
+        <button onclick="switchTheme(3)" class="w-8 h-8 bg-blue-200 rounded-2xl"></button>
+        <button onclick="switchTheme(4)" class="w-8 h-8 bg-amber-100 rounded-2xl"></button>
+      </div>
+    </div>
+
+    <div id="tree" class="relative mx-auto" style="max-width: 1200px; height: 880px;">
+      <svg id="lines" class="absolute top-0 left-0 w-full h-full pointer-events-none" style="z-index: 1"></svg>
+
+      <!-- Home -->
+      <div id="home" onclick="showDetail('home')" 
+           class="node absolute left-1/2 top-8 -translate-x-1/2 bg-white shadow-lg border border-slate-200 rounded-3xl px-10 py-6 text-center cursor-pointer hover:scale-105">
+        <div class="text-sm text-slate-500">Home</div>
+        <div class="text-5xl font-semibold" id="netWorth">$1,248,000</div>
+      </div>
+
+      <!-- Short vertical from Home -->
+      <div class="absolute left-1/2 top-36 w-px h-28 bg-amber-400" style="transform: translateX(-50%);"></div>
+
+      <!-- Horizontal line above income blocks -->
+      <div class="absolute left-1/2 top-[260px] w-[720px] h-px bg-amber-400" style="transform: translateX(-50%);"></div>
+
+      <!-- Income row -->
+      <div class="absolute left-1/2 top-[300px] -translate-x-1/2 flex gap-16">
+        <!-- W-2 -->
+        <div onclick="showDetail('w2')" class="node text-center cursor-pointer">
+          <div class="w-44 h-44 bg-white shadow-md border border-slate-200 rounded-3xl flex flex-col items-center justify-center hover:shadow-xl">
+            <i class="fas fa-briefcase text-5xl text-blue-600 mb-3"></i>
+            <div class="font-semibold">W-2 Income</div>
+            <div class="text-3xl font-semibold text-blue-600" id="w2Value">$128k/yr</div>
+          </div>
+        </div>
+
+        <!-- Investments -->
+        <div onclick="showDetail('investments')" class="node text-center cursor-pointer">
+          <div class="w-44 h-44 bg-white shadow-md border border-slate-200 rounded-3xl flex flex-col items-center justify-center hover:shadow-xl">
+            <i class="fas fa-chart-line text-5xl text-emerald-600 mb-3"></i>
+            <div class="font-semibold">Investments</div>
+            <div class="text-3xl font-semibold text-emerald-600" id="investValue">$487k</div>
+          </div>
+        </div>
+
+        <!-- Business -->
+        <div class="node text-center cursor-pointer">
+          <div onclick="showDetail('business')" class="w-44 h-44 bg-white shadow-md border border-slate-200 rounded-3xl flex flex-col items-center justify-center hover:shadow-xl">
+            <i class="fas fa-building text-5xl text-amber-600 mb-3"></i>
+            <div class="font-semibold">Business</div>
+            <div class="text-3xl font-semibold text-amber-600" id="businessValue">$132k/yr</div>
+          </div>
+          <button onclick="toggleBusiness(event)" class="mt-3 text-xs bg-amber-100 text-amber-700 px-4 py-1 rounded-2xl flex items-center gap-1 mx-auto">
+            <i class="fas fa-plus text-xs"></i> Expand
+          </button>
+        </div>
+
+        <!-- Rentals -->
+        <div class="node text-center cursor-pointer">
+          <div onclick="showDetail('rentals')" class="w-44 h-44 bg-white shadow-md border border-slate-200 rounded-3xl flex flex-col items-center justify-center hover:shadow-xl">
+            <i class="fas fa-home text-5xl text-purple-600 mb-3"></i>
+            <div class="font-semibold">Rentals</div>
+            <div class="text-3xl font-semibold text-purple-600" id="rentalsValue">$68k/yr</div>
+          </div>
+          <button onclick="toggleRentals(event)" class="mt-3 text-xs bg-amber-100 text-amber-700 px-4 py-1 rounded-2xl flex items-center gap-1 mx-auto">
+            <i class="fas fa-plus text-xs"></i> Expand
+          </button>
+        </div>
+      </div>
+
+      <!-- Business sub-branch -->
+      <div id="businessSub" class="hidden absolute left-[48%] top-[520px] flex gap-8">
+        <div onclick="showDetail('businessRental')" class="node w-36 h-36 bg-white shadow border border-slate-200 rounded-3xl flex flex-col items-center justify-center hover:shadow-xl text-sm cursor-pointer">
+          <div class="font-medium">Business Rentals</div>
+          <div class="text-emerald-600">$18k/yr</div>
+        </div>
+        <div onclick="showDetail('serviceIncome')" class="node w-36 h-36 bg-white shadow border border-slate-200 rounded-3xl flex flex-col items-center justify-center hover:shadow-xl text-sm cursor-pointer">
+          <div class="font-medium">Service Income</div>
+          <div class="text-emerald-600">$92k/yr</div>
+        </div>
+        <div onclick="showDetail('subsidiary')" class="node w-36 h-36 bg-white shadow border border-slate-200 rounded-3xl flex flex-col items-center justify-center hover:shadow-xl text-sm cursor-pointer">
+          <div class="font-medium">Subsidiary Co.</div>
+          <div class="text-emerald-600">$22k/yr</div>
+        </div>
+      </div>
+
+      <!-- Rental sub-branch -->
+      <div id="rentalSub" class="hidden absolute left-[68%] top-[520px] flex gap-8">
+        <div onclick="showDetail('rental1')" class="node w-36 h-36 bg-white shadow border border-slate-200 rounded-3xl flex flex-col items-center justify-center hover:shadow-xl text-sm cursor-pointer">
+          <div class="font-medium">123 Oak St</div>
+          <div class="text-emerald-600">$2,400/mo</div>
+        </div>
+        <div onclick="showDetail('rental2')" class="node w-36 h-36 bg-white shadow border border-slate-200 rounded-3xl flex flex-col items-center justify-center hover:shadow-xl text-sm cursor-pointer">
+          <div class="font-medium">456 Pine Ave</div>
+          <div class="text-emerald-600">$1,900/mo</div>
+        </div>
+        <div onclick="showDetail('rental3')" class="node w-36 h-36 bg-white shadow border border-slate-200 rounded-3xl flex flex-col items-center justify-center hover:shadow-xl text-sm cursor-pointer">
+          <div class="font-medium">789 Maple Ln</div>
+          <div class="text-emerald-600">$1,800/mo</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Sidebar -->
+  <div id="sidebar" class="hidden fixed top-0 right-0 h-full w-96 bg-white shadow-2xl border-l border-slate-200 overflow-auto">
+    <div class="p-6">
+      <button onclick="hideDetail()" class="float-right text-slate-400 hover:text-slate-600 text-xl">✕</button>
+      <h2 id="sidebarTitle" class="text-3xl font-semibold mb-6"></h2>
+      <div id="sidebarContent" class="space-y-6 text-slate-700"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentTheme = 0;
+    const themes = [
+      { name: 'Green', bg: '#f8f9f4', accent: '#4ade80' },
+      { name: 'Yellow', bg: '#fefce8', accent: '#facc15' },
+      { name: 'Red', bg: '#fef2f2', accent: '#f87171' },
+      { name: 'Blue', bg: '#f0f9ff', accent: '#38bdf8' },
+      { name: 'Cream', bg: '#fefaf0', accent: '#d97706' }
+    ];
+
+    function switchTheme(i) {
+      currentTheme = i;
+      document.body.style.backgroundColor = themes[i].bg;
+    }
+
+    function toggleRentals(e) {
+      e.stopImmediatePropagation();
+      const sub = document.getElementById('rentalSub');
+      sub.classList.toggle('hidden');
+    }
+
+    function toggleBusiness(e) {
+      e.stopImmediatePropagation();
+      const sub = document.getElementById('businessSub');
+      sub.classList.toggle('hidden');
+    }
+
+    function showDetail(type) {
+      const sidebar = document.getElementById('sidebar');
+      const title = document.getElementById('sidebarTitle');
+      const content = document.getElementById('sidebarContent');
+
+      // Toggle close if already open on same block
+      if (!sidebar.classList.contains('hidden') && title.textContent.includes(type)) {
+        hideDetail();
+        return;
+      }
+
+      sidebar.classList.remove('hidden');
+
+      if (type === 'home') {
+        title.textContent = 'Home Overview';
+        content.innerHTML = `<p class="text-5xl font-semibold">$1,248,000</p><p class="text-emerald-600 mt-2">+$12,400 this month</p>`;
+      } else if (type === 'w2') {
+        title.textContent = 'W-2 Income';
+        content.innerHTML = `<p class="text-4xl font-semibold">$128,000 / year</p><p class="text-emerald-600">+$2,400 this month</p>`;
+      } else if (type === 'investments') {
+        title.textContent = 'Investments';
+        content.innerHTML = `<p class="text-4xl font-semibold">$487,000</p><p class="text-emerald-600">+1.8% today</p>`;
+      } else if (type === 'business') {
+        title.textContent = 'Business Holdings';
+        content.innerHTML = `<p class="text-4xl font-semibold">$132,000 / year</p>`;
+      } else if (type === 'rentals') {
+        title.textContent = 'Rental Properties';
+        content.innerHTML = `<p class="text-4xl font-semibold">$68,000 / year</p>`;
+      } else if (type === 'rental1') {
+        title.textContent = '123 Oak St';
+        content.innerHTML = `<p class="text-3xl font-semibold">$2,400 / mo</p>`;
+      } else if (type === 'rental2') {
+        title.textContent = '456 Pine Ave';
+        content.innerHTML = `<p class="text-3xl font-semibold">$1,900 / mo</p>`;
+      } else if (type === 'rental3') {
+        title.textContent = '789 Maple Ln';
+        content.innerHTML = `<p class="text-3xl font-semibold">$1,800 / mo</p>`;
+      } else if (type === 'businessRental') {
+        title.textContent = 'Business Rental Income';
+        content.innerHTML = `<p class="text-3xl font-semibold">$18,000 / yr</p>`;
+      } else if (type === 'serviceIncome') {
+        title.textContent = 'Service Income';
+        content.innerHTML = `<p class="text-3xl font-semibold">$92,000 / yr</p>`;
+      } else if (type === 'subsidiary') {
+        title.textContent = 'Subsidiary Co.';
+        content.innerHTML = `<p class="text-3xl font-semibold">$22,000 / yr</p>`;
+      }
+    }
+
+    function hideDetail() {
+      document.getElementById('sidebar').classList.add('hidden');
+    }
+
+    // Live update
+    setInterval(() => {
+      const els = document.querySelectorAll('.text-3xl, .text-4xl, .text-5xl');
+      els.forEach(el => {
+        if (el.id && el.id.includes('Value')) {
+          let num = parseFloat(el.textContent.replace(/[$,k]/g, '')) || 0;
+          num += Math.random() * 800 - 300;
+          el.textContent = '$' + Math.round(num) + (el.textContent.includes('k') ? 'k' : '');
+        }
+      });
+    }, 7000);
+  </script>
+</body>
+</html>

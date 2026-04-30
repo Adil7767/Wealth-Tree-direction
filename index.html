@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portfolio Realm - Wealth Tree Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg-color: #f8fafc;
+      --panel-color: #ffffff;
+      --text-color: #0f172a;
+      --muted-text: #64748b;
+      --line-color: #f59e0b;
+      --node-border: #e2e8f0;
+      --node-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --accent: #0ea5e9;
+    }
+
+    body {
+      background: var(--bg-color);
+      color: var(--text-color);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app-shell {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    .tree-canvas {
+      position: relative;
+      height: 860px;
+      border-radius: 1.25rem;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.35));
+      border: 1px solid var(--node-border);
+      overflow: hidden;
+    }
+
+    .tree-lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .pulse-line {
+      stroke: var(--line-color);
+      stroke-width: 4;
+      fill: none;
+      stroke-linecap: round;
+      stroke-dasharray: 10 10;
+      animation: pulse 1.8s linear infinite;
+      opacity: 0.95;
+    }
+
+    .mode-pro .pulse-line {
+      stroke-dasharray: 0;
+      opacity: 0.5;
+      animation: none;
+    }
+
+    @keyframes pulse {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: -80; }
+    }
+
+    .node {
+      position: absolute;
+      z-index: 2;
+      min-width: 180px;
+      border-radius: 1rem;
+      border: 1px solid var(--node-border);
+      background: var(--panel-color);
+      box-shadow: var(--node-shadow);
+      padding: 0.9rem;
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .node:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.12);
+    }
+
+    .node:active {
+      cursor: grabbing;
+    }
+
+    .node-home {
+      width: 230px;
+      text-align: center;
+    }
+
+    .node-title {
+      font-size: 0.92rem;
+      color: var(--muted-text);
+    }
+
+    .node-value {
+      font-size: 1.7rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .node-meta {
+      font-size: 0.8rem;
+      color: var(--muted-text);
+      margin-top: 0.15rem;
+    }
+
+    .node-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.72rem;
+      color: #334155;
+      background: #f1f5f9;
+      border-radius: 999px;
+      padding: 0.2rem 0.55rem;
+      margin-top: 0.65rem;
+    }
+
+    .node-toggle {
+      margin-top: 0.55rem;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 0.75rem;
+      padding: 0.2rem 0.45rem;
+      font-size: 0.72rem;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .subnode {
+      min-width: 150px;
+      padding: 0.75rem;
+      border-radius: 0.9rem;
+      font-size: 0.84rem;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .sidebar {
+      position: fixed;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 390px;
+      background: var(--panel-color);
+      border-left: 1px solid var(--node-border);
+      box-shadow: -10px 0 30px rgba(15, 23, 42, 0.1);
+      z-index: 20;
+      transform: translateX(110%);
+      transition: transform 0.25s ease;
+      overflow: auto;
+    }
+
+    .sidebar.open {
+      transform: translateX(0);
+    }
+
+    .mode-pro {
+      --bg-color: #f5f6f8;
+      --panel-color: #ffffff;
+      --text-color: #182230;
+      --muted-text: #6b7280;
+      --line-color: #d1d5db;
+      --node-border: #d6dae2;
+      --node-shadow: 0 8px 24px rgba(10, 20, 35, 0.08);
+      --accent: #475569;
+    }
+
+    .theme-swatch {
+      width: 1.6rem;
+      height: 1.6rem;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .theme-swatch.active {
+      border-color: #0f172a;
+      transform: scale(1.06);
+    }
+  </style>
+</head>
+<body class="font-sans">
+  <div class="app-shell">
+    <div class="flex items-center justify-between mb-5 gap-3 flex-wrap">
+      <div>
+        <h1 class="text-3xl md:text-4xl font-semibold tracking-tight">Portfolio Realm - Wealth Tree</h1>
+        <p class="text-sm text-slate-500 mt-1">Client preview: tap nodes for details, drag cards to customize map spacing.</p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap justify-end">
+        <div id="themeSwatches" class="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3 py-2">
+          <span class="text-xs text-slate-500">Theme</span>
+        </div>
+        <button id="modeBtn" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-50">
+          Switch to PRO
+        </button>
+        <button id="exportBtn" class="rounded-xl bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-800">
+          Export Snapshot
+        </button>
+      </div>
+    </div>
+
+    <div id="treeCanvas" class="tree-canvas">
+      <svg id="treeLines" class="tree-lines"></svg>
+
+      <div id="home" class="node node-home" data-type="home" style="left: 520px; top: 60px;">
+        <div class="node-title">Home / Profile</div>
+        <div id="netWorth" class="node-value">$1,248,000</div>
+        <div class="node-meta">Name: John Carter</div>
+        <div class="node-chip"><i class="fa-solid fa-house"></i> Net Worth Hub</div>
+      </div>
+
+      <div id="w2" class="node" data-type="w2" style="left: 150px; top: 280px;">
+        <div class="node-title"><i class="fa-solid fa-briefcase mr-1 text-sky-600"></i> W-2 Income</div>
+        <div id="w2Value" class="node-value text-sky-600">$128,000</div>
+        <div class="node-meta">Annual gross income</div>
+      </div>
+
+      <div id="investments" class="node" data-type="investments" style="left: 420px; top: 280px;">
+        <div class="node-title"><i class="fa-solid fa-chart-line mr-1 text-emerald-600"></i> Investments</div>
+        <div id="investValue" class="node-value text-emerald-600">$487,000</div>
+        <div class="node-meta">Top holdings + daily change</div>
+      </div>
+
+      <div id="business" class="node" data-type="business" style="left: 700px; top: 280px;">
+        <div class="node-title"><i class="fa-solid fa-building mr-1 text-amber-600"></i> Business</div>
+        <div id="businessValue" class="node-value text-amber-600">$132,000</div>
+        <div class="node-meta">Operating income</div>
+        <button class="node-toggle" data-toggle="businessSub">Expand</button>
+      </div>
+
+      <div id="rentals" class="node" data-type="rentals" style="left: 970px; top: 280px;">
+        <div class="node-title"><i class="fa-solid fa-home mr-1 text-violet-600"></i> Rentals</div>
+        <div id="rentalsValue" class="node-value text-violet-600">$68,000</div>
+        <div class="node-meta">Portfolio cash flow</div>
+        <button class="node-toggle" data-toggle="rentalSub">Expand</button>
+      </div>
+
+      <div id="businessSub" class="hidden">
+        <div id="businessRental" class="node subnode" data-type="businessRental" style="left: 665px; top: 500px;">
+          <div class="font-medium">Business Rentals</div>
+          <div class="text-emerald-600 mt-1">$18,000 / yr</div>
+        </div>
+        <div id="serviceIncome" class="node subnode" data-type="serviceIncome" style="left: 840px; top: 500px;">
+          <div class="font-medium">Service Income</div>
+          <div class="text-emerald-600 mt-1">$92,000 / yr</div>
+        </div>
+      </div>
+
+      <div id="rentalSub" class="hidden">
+        <div id="rental1" class="node subnode" data-type="rental1" style="left: 950px; top: 500px;">
+          <div class="font-medium">123 Oak St</div>
+          <div class="text-emerald-600 mt-1">$2,400 / mo</div>
+        </div>
+        <div id="rental2" class="node subnode" data-type="rental2" style="left: 1120px; top: 500px;">
+          <div class="font-medium">456 Pine Ave</div>
+          <div class="text-emerald-600 mt-1">$1,900 / mo</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    <div class="p-6">
+      <div class="flex items-start justify-between gap-3">
+        <h2 id="sidebarTitle" class="text-2xl font-semibold">Node Detail</h2>
+        <button id="closeSidebar" class="text-slate-400 hover:text-slate-600 text-xl">✕</button>
+      </div>
+      <p class="text-sm text-slate-500 mt-1">Financial panel preview for milestone demo.</p>
+      <div id="sidebarBody" class="mt-6 space-y-4"></div>
+    </div>
+  </aside>
+
+  <script>
+    const detailData = {
+      home: {
+        title: "Home Overview",
+        cards: [
+          ["Total Net Worth", "$1,248,000"],
+          ["Monthly Growth", "+$12,400"],
+          ["Liquidity", "$142,000"]
+        ]
+      },
+      w2: {
+        title: "W-2 Income",
+        cards: [
+          ["Annual Salary", "$128,000"],
+          ["Latest Check", "$4,250"],
+          ["YTD Tax", "$14,900"]
+        ]
+      },
+      investments: {
+        title: "Investments",
+        cards: [
+          ["Portfolio Value", "$487,000"],
+          ["Today Change", "+1.8%"],
+          ["Top Holding", "NVDA (21%)"]
+        ]
+      },
+      business: {
+        title: "Business Holdings",
+        cards: [
+          ["Operating Income", "$132,000 / yr"],
+          ["Last Report", "P&L Updated 2h ago"],
+          ["Margin", "24%"]
+        ]
+      },
+      rentals: {
+        title: "Rental Portfolio",
+        cards: [
+          ["Annual Net", "$68,000"],
+          ["Occupancy", "92%"],
+          ["Top Property", "123 Oak St"]
+        ]
+      },
+      rental1: {
+        title: "123 Oak St",
+        cards: [
+          ["Monthly Rent", "$2,400"],
+          ["Expenses", "$650"],
+          ["Net Cash Flow", "$1,750"]
+        ]
+      },
+      rental2: {
+        title: "456 Pine Ave",
+        cards: [
+          ["Monthly Rent", "$1,900"],
+          ["Expenses", "$620"],
+          ["Net Cash Flow", "$1,280"]
+        ]
+      },
+      businessRental: {
+        title: "Business Rentals",
+        cards: [
+          ["Annual Revenue", "$18,000"],
+          ["Expenses", "$4,300"],
+          ["Net", "$13,700"]
+        ]
+      },
+      serviceIncome: {
+        title: "Service Income",
+        cards: [
+          ["Annual Revenue", "$92,000"],
+          ["Expenses", "$24,000"],
+          ["Net", "$68,000"]
+        ]
+      }
+    };
+
+    const treeCanvas = document.getElementById("treeCanvas");
+    const treeLines = document.getElementById("treeLines");
+    const allNodes = [...document.querySelectorAll(".node")];
+    const sidebar = document.getElementById("sidebar");
+    const sidebarTitle = document.getElementById("sidebarTitle");
+    const sidebarBody = document.getElementById("sidebarBody");
+    const modeBtn = document.getElementById("modeBtn");
+    const themeSwatches = document.getElementById("themeSwatches");
+    const themePresets = [
+      { name: "Green", bg: "#f8faf5", line: "#65a30d" },
+      { name: "Yellow", bg: "#fefce8", line: "#ca8a04" },
+      { name: "Red", bg: "#fef2f2", line: "#dc2626" },
+      { name: "Blue", bg: "#eff6ff", line: "#2563eb" },
+      { name: "Cream", bg: "#fefaf0", line: "#d97706" }
+    ];
+    let activeTheme = 0;
+
+    const links = [
+      ["home", "w2"], ["home", "investments"], ["home", "business"], ["home", "rentals"],
+      ["business", "businessRental"], ["business", "serviceIncome"],
+      ["rentals", "rental1"], ["rentals", "rental2"]
+    ];
+
+    function getCenter(el) {
+      const parentRect = treeCanvas.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      return {
+        x: rect.left - parentRect.left + rect.width / 2,
+        y: rect.top - parentRect.top + rect.height / 2
+      };
+    }
+
+    function drawLines() {
+      treeLines.innerHTML = "";
+      links.forEach(([fromId, toId]) => {
+        const from = document.getElementById(fromId);
+        const to = document.getElementById(toId);
+        if (!from || !to) return;
+
+        const parentHidden = to.parentElement && to.parentElement.classList.contains("hidden");
+        if (from.classList.contains("hidden") || to.classList.contains("hidden") || parentHidden) return;
+
+        const a = getCenter(from);
+        const b = getCenter(to);
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        const midY = (a.y + b.y) / 2;
+        const d = `M ${a.x} ${a.y} C ${a.x} ${midY}, ${b.x} ${midY}, ${b.x} ${b.y}`;
+        path.setAttribute("d", d);
+        path.setAttribute("class", "pulse-line");
+        treeLines.appendChild(path);
+      });
+    }
+
+    function openDetail(type) {
+      const data = detailData[type];
+      if (!data) return;
+      sidebarTitle.textContent = data.title;
+      sidebarBody.innerHTML = data.cards.map(([k, v]) => (
+        `<div class="rounded-xl border border-slate-200 p-4">
+          <div class="text-sm text-slate-500">${k}</div>
+          <div class="text-2xl font-semibold mt-1">${v}</div>
+        </div>`
+      )).join("");
+      sidebar.classList.add("open");
+    }
+
+    document.getElementById("closeSidebar").addEventListener("click", () => {
+      sidebar.classList.remove("open");
+    });
+
+    allNodes.forEach((node) => {
+      node.addEventListener("click", (e) => {
+        if (e.target.closest(".node-toggle")) return;
+        openDetail(node.dataset.type);
+      });
+    });
+
+    document.querySelectorAll("[data-toggle]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const target = document.getElementById(btn.dataset.toggle);
+        target.classList.toggle("hidden");
+        btn.textContent = target.classList.contains("hidden") ? "Expand" : "Collapse";
+        drawLines();
+      });
+    });
+
+    let dragNode = null;
+    let dx = 0;
+    let dy = 0;
+
+    allNodes.forEach((node) => {
+      node.addEventListener("mousedown", (e) => {
+        dragNode = node;
+        const rect = node.getBoundingClientRect();
+        dx = e.clientX - rect.left;
+        dy = e.clientY - rect.top;
+      });
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!dragNode) return;
+      const canvasRect = treeCanvas.getBoundingClientRect();
+      const x = e.clientX - canvasRect.left - dx;
+      const y = e.clientY - canvasRect.top - dy;
+      const maxX = treeCanvas.clientWidth - dragNode.offsetWidth;
+      const maxY = treeCanvas.clientHeight - dragNode.offsetHeight;
+      dragNode.style.left = Math.max(0, Math.min(x, maxX)) + "px";
+      dragNode.style.top = Math.max(0, Math.min(y, maxY)) + "px";
+      drawLines();
+    });
+
+    window.addEventListener("mouseup", () => {
+      dragNode = null;
+    });
+
+    modeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("mode-pro");
+      modeBtn.textContent = document.body.classList.contains("mode-pro")
+        ? "Switch to Standard"
+        : "Switch to PRO";
+      themeSwatches.classList.toggle("opacity-50", document.body.classList.contains("mode-pro"));
+      applyTheme();
+      drawLines();
+    });
+
+    function renderThemeSwatches() {
+      themePresets.forEach((theme, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "theme-swatch";
+        btn.style.backgroundColor = theme.bg;
+        btn.title = theme.name;
+        btn.addEventListener("click", () => {
+          if (document.body.classList.contains("mode-pro")) return;
+          activeTheme = idx;
+          applyTheme();
+        });
+        themeSwatches.appendChild(btn);
+      });
+      applyTheme();
+    }
+
+    function applyTheme() {
+      const current = themePresets[activeTheme];
+      if (!document.body.classList.contains("mode-pro")) {
+        document.body.style.setProperty("--bg-color", current.bg);
+        document.body.style.setProperty("--line-color", current.line);
+      }
+      const swatches = [...document.querySelectorAll(".theme-swatch")];
+      swatches.forEach((sw, idx) => {
+        sw.classList.toggle("active", idx === activeTheme && !document.body.classList.contains("mode-pro"));
+      });
+    }
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const snapshot = {
+        generatedAt: new Date().toISOString(),
+        mode: document.body.classList.contains("mode-pro") ? "PRO" : "Standard",
+        totals: {
+          netWorth: document.getElementById("netWorth").textContent,
+          w2: document.getElementById("w2Value").textContent,
+          investments: document.getElementById("investValue").textContent,
+          business: document.getElementById("businessValue").textContent,
+          rentals: document.getElementById("rentalsValue").textContent
+        }
+      };
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "portfolio-realm-snapshot.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    function jitterMoney(elId, spread = 4500) {
+      const el = document.getElementById(elId);
+      const raw = Number(el.textContent.replace(/[$,]/g, ""));
+      const next = Math.max(0, Math.round(raw + (Math.random() * spread - spread / 2)));
+      el.textContent = "$" + next.toLocaleString();
+    }
+
+    setInterval(() => {
+      jitterMoney("netWorth", 12000);
+      jitterMoney("w2Value", 3500);
+      jitterMoney("investValue", 8000);
+      jitterMoney("businessValue", 5000);
+      jitterMoney("rentalsValue", 2500);
+    }, 8000);
+
+    window.addEventListener("resize", drawLines);
+    renderThemeSwatches();
+    drawLines();
+  </script>
+</body>
+</html>
